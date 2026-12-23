@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c1f22">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TaskTower">
+  
+  <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAABv0lEQVR42u3csQ1AQBiGYYNIiFals4TYwjhmMYfOEtdKLECpkaso5H+Sd4LzFC75ckVZNdJjhSMQHIJDcAgOwSE4BIfgEByCQ4JDcAgOwSE4BIfgEByCQ3BIcAgOwSE4BIfgEByCQ3AIDgkOwSE4BId+i+Nc6nxt1+vF4BAcgkNwwAEHHHDAAQcccMABBxxwwAEHHIJDcAgOOOCAAw444IADDjjgsCEVHIJDcAgOwSE4BIfgEBwSHIJDcAgOwSE4BIfgEByCQ/pwYDyM+UyCA6/P4YADDjjggAMOOOCAAw444BAcioLj2FPw4IADDjjggAMOOOCAAw5XWVdZOOCAQ3AIDsEBBxxwwAEHHHDAAQcccMABBxxwCA7BITjggAMOOOCAQ172keAQHIJDcAgOwSE4BIfgEBwSHIJDcAgOwSE4BIfguJvXlM/qM+6GFA444IADDjjggAMOOOCAAw7BITgEh88JBxxwwAEHHHDAAQcccMABBxxwwCE45KlJWZ8LDsEhOASHIxAcgkNwCA7BoTg4zm36aUDAAQcccMABhx9SwSE4BIfgEByCQ4JDcAgOwSE4BIfgEByCQ3AIDumxC7MHid7QFu0RAAAAAElFTkSuQmCC">
+  
+  <style>
+:root {
+  --bg: #1c1f22;
+  --bay: #20252a;
+  --panel: #2b3138;
+  --line: #3a4148;
+  --text: #e8e6df;
+  --muted: #8d959d;
+  --p1: #ff4d4f;
+  --p2: #ffb020;
+  --p3: #f2efe6;
+  --p4: #8ecae6;
+  --done: #6f9f7b;
+  --alert: #ff3b3b;
+  --accent: #ffd166;
+  color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+}
+
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+
+html, body { margin: 0; background: var(--bg); color: var(--text); min-height: 100%; }
+body {
+  font-size: 14px;
+  -webkit-tap-highlight-color: transparent;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+button {
+  background: #2c3238;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 8px 10px;
+  min-height: 40px;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.35; cursor: default; }
+button.primary { background: #2f5d8a; border-color: #3f78b0; }
+button.danger { color: #ff8a8a; }
+
+input, select, textarea {
+  background: #15181b;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 8px;
+  min-height: 40px;
+  width: 100%;
+}
+textarea { min-height: 60px; resize: vertical; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- top bar ---------- */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+  background: #111417;
+  border-bottom: 1px solid var(--line);
+}
+.brand { font-weight: 800; letter-spacing: 0.12em; margin-right: 4px; display: flex; align-items: center; gap: 6px; }
+.logo {
+  display: inline-grid; place-items: center; width: 26px; height: 26px;
+  background: var(--accent); color: #111; border-radius: 3px; font-size: 11px;
+}
+.date { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#search { flex: 1 1 200px; min-width: 160px; }
+#prio-filter { width: auto; min-width: 130px; }
+.btn-like {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 8px 10px;
+  background: #2c3238; border: 1px solid var(--line); border-radius: 4px; cursor: pointer;
+}
+#save-status { margin-left: auto; color: var(--muted); font-size: 12px; }
+.err-text { color: #ff8a8a !important; }
+
+/* ---------- stakeholder directory ---------- */
+#people { margin: 8px 10px 0; background: #16191c; border: 1px solid var(--line); }
+#people summary { padding: 8px 12px; cursor: pointer; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#people ul { list-style: none; margin: 0; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+#people li button { min-height: 34px; font-size: 12px; }
+
+/* ---------- board and bays ---------- */
+.board { display: grid; gap: 10px; padding: 10px; grid-template-columns: 1fr; }
+@media (min-width: 900px) {
+  .board { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+}
+
+.bay { background: var(--bay); border: 1px solid var(--line); min-width: 0; }
+.bay-head {
+  width: 100%; display: flex; align-items: center; gap: 8px;
+  border: 0; border-radius: 0; background: #2a3036; text-align: left;
+  letter-spacing: 0.1em; font-weight: 700; font-size: 12px; min-height: 42px;
+}
+.bay-count { margin-left: auto; background: #111; padding: 1px 8px; border-radius: 2px; color: var(--accent); }
+.bay-alert .bay-head { background: #5a1416; color: #fff; }
+.bay-alert .bay-count { color: #fff; background: #3a0c0d; }
+.bay-body {
+  display: flex; flex-direction: column; gap: 6px; padding: 6px; min-height: 60px;
+}
+.bay-body.drop-target { outline: 1px dashed var(--accent); outline-offset: -3px; }
+.bay-body.drop-reject { outline: 1px dashed var(--alert); outline-offset: -3px; }
+.bay-empty { color: var(--muted); padding: 14px 6px; font-size: 12px; text-align: center; }
+
+/* ---------- flight progress strips ---------- */
+.strip {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  background: var(--panel);
+  border: 1px solid #444c55;
+  border-left: 6px solid var(--sc, #888);
+  color: var(--text);
+  position: relative;
+}
+.p1 { --sc: var(--p1); }
+.p2 { --sc: var(--p2); }
+.p3 { --sc: var(--p3); }
+.p4 { --sc: var(--p4); }
+
+.strip.alert {
+  --sc: var(--alert);
+  background: #3b1214;
+  border-color: var(--alert);
+  box-shadow: inset 0 0 0 1px var(--alert);
+}
+.strip.cleared { --sc: var(--done); opacity: 0.72; }
+
+.grip {
+  grid-row: 1 / span 2;
+  display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.25);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: -2px;
+}
+.grip:active { cursor: grabbing; }
+
+.strip-main { padding: 6px 8px; cursor: pointer; min-width: 0; }
+.row-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.callsign { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--muted); font-size: 12px; }
+.prio {
+  background: var(--sc); color: #111; font-weight: 800; font-size: 12px; padding: 1px 6px;
+}
+.alert-tag {
+  background: #fff; color: var(--alert); font-weight: 800; font-size: 11px; padding: 1px 6px; letter-spacing: 0.06em;
+}
+.title { font-weight: 700; font-size: 15px; flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
+.warn {
+  display: flex; align-items: center; gap: 6px; margin-top: 4px;
+  background: var(--alert); color: #fff; font-weight: 800; font-size: 12px; letter-spacing: 0.04em;
+  padding: 2px 6px; width: max-content; max-width: 100%;
+}
+.warn-ind {
+  background: #fff; color: var(--alert); width: 16px; height: 16px;
+  display: inline-grid; place-items: center; border-radius: 50%; font-size: 11px;
+}
+
+.cells {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 6px; border-top: 1px solid #444c55;
+}
+.cell {
+  padding: 3px 6px; min-width: 0; overflow-wrap: anywhere;
+  border-bottom: 1px solid #3a4148; border-right: 1px solid #3a4148; font-size: 13px;
+}
+.cell:nth-child(2n) { border-right: 0; }
+.cell.wide { grid-column: 1 / -1; border-right: 0; }
+.lbl {
+  display: block; font-size: 9px; letter-spacing: 0.12em; color: var(--muted); font-weight: 700;
+}
+.next { padding: 4px 6px; border-bottom: 1px solid #3a4148; font-size: 13px; display: flex; gap: 6px; flex-wrap: wrap; }
+.next .lbl { display: inline; margin-right: 4px; }
+.detail .notes { font-size: 12px; color: var(--muted); padding: 4px 6px; display: grid; gap: 2px; }
+
+.actions {
+  grid-column: 2;
+  display: flex; flex-wrap: wrap; gap: 4px; padding: 6px;
+  border-top: 1px solid #444c55;
+}
+.actions button { font-size: 12px; padding: 6px 8px; min-height: 36px; background: #20252a; }
+.actions button.danger { color: #ff8a8a; }
+
+/* compact view: title, priority, alerts and dates only */
+.compact .cell.wide,
+.compact .cell.owner,
+.compact .detail,
+.compact .next { display: none; }
+.compact .cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.compact .cell:nth-child(2n) { border-right: 1px solid #3a4148; }
+.compact .cell:nth-child(3n) { border-right: 0; }
+
+/* drag and drop */
+.strip.dragging { opacity: 0.35; }
+.ghost {
+  position: fixed; pointer-events: none; z-index: 50; margin: 0;
+  opacity: 0.95; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+.drop-line { height: 4px; background: var(--accent); box-shadow: 0 0 8px var(--accent); margin: 1px 0; }
+
+/* ---------- dialogs ---------- */
+dialog {
+  background: #20252a; color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; width: min(560px, 94vw); padding: 0; max-height: 92vh;
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.dlg { display: flex; flex-direction: column; }
+.dlg-head {
+  padding: 12px 14px; background: #2a3036; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px;
+}
+.dlg-body { padding: 14px; display: grid; gap: 10px; overflow: auto; }
+.field { display: grid; gap: 4px; }
+.field > span { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+.row {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  padding: 12px 14px; border-top: 1px solid var(--line);
+}
+.row .spacer { flex: 1; }
+.row button { min-width: 90px; }
+.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.notes-box, .history { font-size: 12px; color: var(--muted); display: grid; gap: 4px; max-height: 160px; overflow: auto; }
+.note { color: var(--text); }
+.history-wrap summary { cursor: pointer; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.muted { color: var(--muted); }
+
+/* ---------- holding pattern ---------- */
+.hold {
+  display: flex; align-items: center; gap: 6px; margin-top: 4px;
+  font-size: 12px; font-weight: 500; padding: 2px 6px; width: max-content; max-width: 100%;
+  border: 0.5px solid var(--border); color: var(--text-secondary);
+}
+.hold-ind { font-size: 13px; }
+.hold-watch { color: var(--text-warning); border-color: var(--border-warning); background: var(--bg-warning); }
+.hold-stuck { color: var(--text-danger); border-color: var(--border-danger); background: var(--bg-danger); }
+
+/* ---------- tower screen ---------- */
+.tw-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tw-stats > div { background: #15181b; padding: 8px 10px; border-radius: 4px; }
+.tw-stats strong { display: block; font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.tw-h { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.tw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tw-list li { background: #15181b; padding: 6px 8px; border-radius: 4px; overflow-wrap: anywhere; }
+.tw-list .cs { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--muted); font-size: 12px; margin-right: 4px; }
+
+/* ---------- voice intake ---------- */
+.prompt { font-size: 18px; font-weight: 700; line-height: 1.35; }
+.heard { font-size: 14px; color: var(--accent); min-height: 1.2em; overflow-wrap: anywhere; }
+.mic { min-height: 56px; font-size: 17px; width: 100%; }
+.intake-type { display: flex; gap: 8px; }
+.intake-type input { flex: 1; }
+.small { font-size: 12px; margin: 0; }
+
+/* ---------- toast ---------- */
+#toast {
+  position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  background: #f2efe6; color: #111; padding: 10px 14px; border-radius: 4px;
+  z-index: 60; max-width: 90vw; font-weight: 600; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+#toast.err { background: #ff6b6b; }
+
+/* ---------- desktop enhancements ---------- */
+.clocks { display: flex; gap: 8px; font-variant-numeric: tabular-nums; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 15px; }
+.clocks .utc { color: var(--accent); }
+.chip-warn { background: #4a3a12; border-color: var(--p2); color: var(--p2); font-size: 12px; min-height: 32px; padding: 4px 10px; }
+#btn-help { min-width: 40px; font-weight: 700; }
+
+.quickbar {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+  background: #15181b; border-bottom: 1px solid var(--line);
+}
+.quickbar .qlbl { font-size: 10px; letter-spacing: 0.14em; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.quickbar input { flex: 1; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+.bay-arch { font-size: 10px; color: var(--muted); letter-spacing: 0.04em; font-weight: 500; }
+.bay-arch + .bay-count { margin-left: 6px; }
+.bay-head .bay-arch { margin-left: auto; }
+
+.keys { border-collapse: collapse; width: 100%; font-size: 13px; }
+.keys td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.keys td:first-child { width: 45%; white-space: nowrap; }
+kbd {
+  display: inline-block; min-width: 22px; text-align: center; padding: 1px 6px;
+  background: #15181b; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px;
+}
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.toggle input { width: 18px; height: 18px; min-height: 0; }
+
+/* Console layout: on wide screens each bay scrolls on its own and fills the window height. */
+@media (min-width: 1100px) {
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .top, .quickbar, #people { flex: 0 0 auto; }
+  .board {
+    flex: 1 1 auto; min-height: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch; gap: 8px; padding: 8px;
+  }
+  .bay { display: flex; flex-direction: column; min-height: 0; border-top: 3px solid var(--line); }
+  .bay-alert { border-top-color: var(--alert); }
+  .bay-progress { border-top-color: var(--p3); }
+  .bay-holding { border-top-color: var(--p2); }
+  .bay-cleared { border-top-color: var(--done); }
+  .bay-body { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+  .bay-body::-webkit-scrollbar { width: 8px; }
+  .bay-body::-webkit-scrollbar-thumb { background: #3a4148; border-radius: 4px; }
+  .strip .actions { opacity: 0.55; transition: opacity 0.12s; gap: 3px; padding: 4px 6px; }
+  .strip .actions button { font-size: 11px; padding: 2px 7px; min-height: 26px; }
+  .top { flex-wrap: nowrap; }
+  #search { min-width: 120px; }
+  .top button, .btn-like { padding: 6px 9px; min-height: 36px; font-size: 13px; white-space: nowrap; flex: 0 0 auto; }
+  .top .brand, .top .date, .top .clocks { flex: 0 0 auto; white-space: nowrap; }
+  #search { flex: 1 1 160px; }
+  #save-status { flex: 0 1 auto; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .strip:hover .actions, .strip:focus-within .actions { opacity: 1; }
+  .strip:hover { border-color: #5a636d; }
+  .strip.alert:hover { border-color: var(--alert); }
+}
+
+/* Very wide screens: give strips a little more room. */
+@media (min-width: 1600px) {
+  .title { font-size: 16px; }
+  .cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cell:nth-child(2n) { border-right: 1px solid #3a4148; }
+  .cell:nth-child(3n), .cell.wide { border-right: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+@media (min-width: 1100px) and (max-width: 1500px) {
+  #save-status { display: none; }
+  .top .date { display: none; }
+}
+
+</style>
+  <title>TaskTower</title>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo">TT</span>TASKTOWER</div>
+    <div class="date" id="today"></div>
+    <div class="clocks" aria-label="Local time and UTC"><span id="clock-local">--:--:--</span><span id="clock-utc" class="utc">----Z</span></div>
+    <input id="search" type="search" placeholder="Search strips, stakeholders, notes" aria-label="Search strips">
+    <select id="prio-filter" aria-label="Filter by priority">
+      <option value="">All priorities</option>
+      <option value="P1">P1 Critical</option>
+      <option value="P2">P2 High</option>
+      <option value="P3">P3 Normal</option>
+      <option value="P4">P4 Low</option>
+    </select>
+    <button id="btn-new" class="primary" type="button">+ New strip</button>
+    <button id="btn-voice" type="button" class="primary">Voice Intake</button>
+    <button id="btn-tower" type="button">Tower</button>
+    <button id="btn-undo" type="button">Undo</button>
+    <button id="btn-view" type="button">Compact view</button>
+    <button id="btn-export" type="button">Export</button>
+    <label class="btn-like" for="file-import">Import</label>
+    <input id="file-import" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+    <button id="btn-help" type="button" title="Shortcuts and settings (?)">?</button>
+    <button id="backup-chip" type="button" class="chip-warn" hidden title="Export a backup now"></button>
+    <span id="save-status" role="status" aria-live="polite"></span>
+  </header>
+  <form id="quick-form" class="quickbar">
+    <span class="qlbl">QUICK ADD</span>
+    <input id="quick" autocomplete="off" placeholder="Call James re budget P2 due Friday fu tomorrow @James #Budget" aria-label="Quick add a strip">
+    <button type="submit" class="primary">Add</button>
+  </form>
+
+  <details id="people">
+    <summary>Stakeholder directory</summary>
+    <ul id="people-list"></ul>
+  </details>
+
+  <main id="board" class="board"></main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form" class="dlg" autocomplete="off">
+      <div class="dlg-head" id="editor-title">Strip</div>
+      <div class="dlg-body">
+        <label class="field"><span>Task title (required)</span>
+          <input name="title" required maxlength="200"></label>
+        <div class="grid2">
+          <label class="field"><span>Priority</span>
+            <select name="priority">
+              <option value="P1">P1 Critical (red)</option>
+              <option value="P2">P2 High (amber)</option>
+              <option value="P3">P3 Normal</option>
+              <option value="P4">P4 Low (light blue)</option>
+            </select></label>
+          <label class="field"><span>Bay</span>
+            <select name="category">
+              <option>IN PROGRESS</option>
+              <option>HOLDING</option>
+              <option>CLEARED</option>
+            </select></label>
+        </div>
+        <label class="field"><span>Stakeholders (comma separated)</span>
+          <input name="stakeholders" placeholder="James, Sarah"></label>
+        <div class="grid2">
+          <label class="field"><span>Project or workstream</span><input name="project"></label>
+          <label class="field"><span>Owner</span><input name="owner"></label>
+        </div>
+        <div class="grid2">
+          <label class="field"><span>Deadline</span><input name="deadline" type="date"></label>
+          <label class="field"><span>Follow-up date</span><input name="followUp" type="date"></label>
+        </div>
+        <label class="field"><span>Next action</span><input name="nextAction"></label>
+        <label class="field"><span>Current status</span><input name="status" placeholder="e.g. Waiting for Finance approval"></label>
+        <label class="field"><span>Add timestamped note</span><textarea name="newNote" rows="2"></textarea></label>
+        <div class="field"><span>Notes</span><div id="editor-notes" class="notes-box"></div></div>
+        <details class="history-wrap">
+          <summary>Activity history</summary>
+          <div id="editor-history" class="history"></div>
+        </details>
+      </div>
+      <div class="row">
+        <button type="button" id="btn-delete" class="danger" hidden>Delete</button>
+        <span class="spacer"></span>
+        <button type="button" id="btn-cancel">Cancel</button>
+        <button type="submit" class="primary">Save strip</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="follow-dialog" aria-labelledby="follow-head">
+    <div class="dlg">
+      <div class="dlg-head" id="follow-head">Reschedule follow-up</div>
+      <div class="dlg-body">
+        <div class="quick">
+          <button type="button" data-offset="0">Today</button>
+          <button type="button" data-offset="1">Tomorrow</button>
+          <button type="button" data-offset="3">+3 days</button>
+          <button type="button" data-offset="7">+1 week</button>
+        </div>
+        <label class="field"><span>Or choose a date</span><input id="follow-date" type="date"></label>
+      </div>
+      <div class="row">
+        <button type="button" id="follow-cancel">Cancel</button>
+        <button type="button" id="follow-set" class="primary">Set follow-up</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="intake" aria-labelledby="intake-head">
+    <div class="dlg">
+      <div class="dlg-head" id="intake-head">Voice Intake</div>
+      <div class="dlg-body">
+        <div id="intake-prompt" class="prompt" aria-live="polite"></div>
+        <div id="intake-heard" class="heard"></div>
+        <button id="intake-mic" type="button" class="primary mic">Tap to speak</button>
+        <form id="intake-form" class="intake-type">
+          <input id="intake-input" placeholder="Or type your answer" autocomplete="off" enterkeyhint="send">
+          <button type="submit" class="primary">Send</button>
+        </form>
+        <div id="intake-hint" class="muted"></div>
+        <p class="muted small">Say “skip”, “repeat the question”, “go back”, “change the deadline”, “add a note”, “read back the strip”, “save strip” or “cancel intake”.</p>
+      </div>
+      <div class="row">
+        <button type="button" id="intake-cancel">Cancel intake</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="tower" aria-labelledby="tower-head">
+    <div class="dlg">
+      <div class="dlg-head" id="tower-head">Tower</div>
+      <div class="dlg-body" id="tower-body"></div>
+      <div class="row">
+        <button type="button" id="tower-close" class="primary">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="help" aria-labelledby="help-head">
+    <div class="dlg">
+      <div class="dlg-head" id="help-head">Shortcuts and settings</div>
+      <div class="dlg-body">
+        <table class="keys">
+          <tr><td><kbd>N</kbd></td><td>New strip</td></tr>
+          <tr><td><kbd>Q</kbd></td><td>Quick add</td></tr>
+          <tr><td><kbd>/</kbd></td><td>Search</td></tr>
+          <tr><td><kbd>V</kbd></td><td>Voice Intake</td></tr>
+          <tr><td><kbd>T</kbd></td><td>Tower</td></tr>
+          <tr><td><kbd>C</kbd></td><td>Compact or expanded view</td></tr>
+          <tr><td><kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Z</kbd></td><td>Undo</td></tr>
+          <tr><td><kbd>↑</kbd> <kbd>↓</kbd> on a grip</td><td>Move a strip</td></tr>
+          <tr><td><kbd>?</kbd></td><td>This screen</td></tr>
+        </table>
+        <div class="field"><span>Quick add codes</span>
+          <div class="muted small">P1 to P4 · due Friday · fu tomorrow · @Name (use _ for spaces) · #Project · !hold</div></div>
+        <label class="toggle"><input type="checkbox" id="set-sound"> Chime when a new Traffic Alert appears</label>
+        <label class="toggle"><input type="checkbox" id="set-archived"> Show cleared strips older than 30 days</label>
+      </div>
+      <div class="row"><span class="spacer"></span><button type="button" id="help-close" class="primary">Close</button></div>
+    </div>
+  </dialog>
+
+  <div id="toast" role="alert" hidden></div>
+
+  <script>
+/* TaskTower core logic. Pure functions only (no DOM), so it can be unit-tested with Node. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.TTLogic = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const ALERT = 'TRAFFIC ALERT';
+  const BAYS = [ALERT, 'IN PROGRESS', 'HOLDING', 'CLEARED'];
+  const MANUAL_BAYS = ['IN PROGRESS', 'HOLDING', 'CLEARED'];
+  const PRIORITIES = ['P1', 'P2', 'P3', 'P4'];
+
+  const pad = (n) => String(n).padStart(2, '0');
+
+  // Local calendar date as 'YYYY-MM-DD'. Uses the device's local clock, not UTC.
+  function todayStr(d = new Date()) {
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function localDate(iso) {
+    return todayStr(new Date(iso));
+  }
+
+  // Whole calendar days from b to a (a - b). Both are 'YYYY-MM-DD'. UTC arithmetic avoids DST errors.
+  function dayDiff(a, b) {
+    const [ay, am, ad] = a.split('-').map(Number);
+    const [by, bm, bd] = b.split('-').map(Number);
+    return Math.round((Date.UTC(ay, am - 1, ad) - Date.UTC(by, bm - 1, bd)) / 86400000);
+  }
+
+  function addDays(dateStr, n) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+  }
+
+  // 'YYYY-MM-DD' -> 'DD/MM/YYYY' (UK format)
+  function formatDate(s) {
+    if (!s) return '—';
+    const [y, m, d] = s.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function normaliseList(v) {
+    const parts = Array.isArray(v) ? v : String(v || '').split(/[,;\n]| and /i);
+    return parts.map((s) => String(s).trim()).filter(Boolean);
+  }
+
+  function callsign(seq) {
+    return 'AB-' + String(seq).padStart(4, '0');
+  }
+
+  function validateTask(input) {
+    if (!input || !String(input.title || '').trim()) return 'A strip needs a title.';
+    return null;
+  }
+
+  // Ensures every stored or imported task has the full set of fields.
+  function repairTask(t) {
+    return {
+      id: String(t.id),
+      title: String(t.title || ''),
+      priority: PRIORITIES.includes(t.priority) ? t.priority : 'P3',
+      stakeholders: normaliseList(t.stakeholders),
+      project: String(t.project || '').trim(),
+      deadline: t.deadline || '',
+      followUp: t.followUp || '',
+      owner: String(t.owner || '').trim(),
+      nextAction: String(t.nextAction || '').trim(),
+      status: String(t.status || '').trim(),
+      // 'category' is the strip's manual bay. Traffic Alert is never stored here, so the original bay is kept.
+      category: MANUAL_BAYS.includes(t.category) ? t.category : 'IN PROGRESS',
+      notes: Array.isArray(t.notes) ? t.notes : [],
+      history: Array.isArray(t.history) ? t.history : [],
+      order: Number(t.order) || 0,
+      created: t.created || new Date().toISOString(),
+      movedToHolding: t.movedToHolding || null,
+      completed: t.completed || null,
+    };
+  }
+
+  function newTask(input, opts) {
+    const category = MANUAL_BAYS.includes(input.category) ? input.category : 'IN PROGRESS';
+    const t = repairTask({
+      id: callsign(opts.seq),
+      title: String(input.title || '').trim(),
+      priority: input.priority,
+      stakeholders: input.stakeholders,
+      project: input.project,
+      deadline: input.deadline,
+      followUp: input.followUp,
+      owner: input.owner,
+      nextAction: input.nextAction,
+      status: input.status,
+      category,
+      notes: input.notes || [],
+      history: [{ at: opts.nowIso, text: 'Created' }],
+      order: opts.order,
+      created: opts.nowIso,
+    });
+    if (category === 'HOLDING') t.movedToHolding = opts.nowIso;
+    if (category === 'CLEARED') t.completed = opts.nowIso;
+    return t;
+  }
+
+  function duplicateTask(task, opts) {
+    return newTask(
+      {
+        ...task,
+        title: task.title + ' (copy)',
+        notes: [],
+        category: task.category === 'CLEARED' ? 'IN PROGRESS' : task.category,
+      },
+      opts
+    );
+  }
+
+  // Returns the active alert warnings for a strip. Completed strips never alert.
+  // Follow-up due today -> FOLLOW-UP TODAY. Overdue -> FOLLOW-UP OVERDUE with days.
+  // A deadline is overdue only from the day after it, so a deadline due today does not alert.
+  function evaluateAlerts(task, today) {
+    if (task.category === 'CLEARED') return [];
+    const alerts = [];
+    if (task.followUp) {
+      const late = dayDiff(today, task.followUp);
+      if (late === 0) alerts.push({ code: 'FOLLOW-UP TODAY', days: 0 });
+      else if (late > 0) alerts.push({ code: 'FOLLOW-UP OVERDUE', days: late });
+    }
+    if (task.deadline) {
+      const late = dayDiff(today, task.deadline);
+      if (late > 0) alerts.push({ code: 'DEADLINE OVERDUE', days: late });
+    }
+    return alerts;
+  }
+
+  // The bay a strip is currently shown in. Alerts take precedence over the manual bay.
+  function displayBay(task, today) {
+    if (task.category === 'CLEARED') return 'CLEARED';
+    return evaluateAlerts(task, today).length ? ALERT : task.category;
+  }
+
+  function bayTasks(tasks, bay, today) {
+    return tasks
+      .filter((t) => displayBay(t, today) === bay)
+      .sort((a, b) => a.order - b.order);
+  }
+
+  function filterTasks(tasks, { query = '', priority = '' } = {}) {
+    const q = query.trim().toLowerCase();
+    return tasks.filter((t) => {
+      if (priority && t.priority !== priority) return false;
+      if (!q) return true;
+      const haystack = [
+        t.id, t.title, t.project, t.owner, t.nextAction, t.status,
+        t.deadline, t.followUp,
+        t.stakeholders.join(' '),
+        t.notes.map((n) => n.text).join(' '),
+      ].join(' ').toLowerCase();
+      return haystack.includes(q);
+    });
+  }
+
+  function stakeholderIndex(tasks) {
+    const map = new Map();
+    tasks.forEach((t) => {
+      t.stakeholders.forEach((name) => {
+        if (!map.has(name)) map.set(name, []);
+        map.get(name).push(t.id);
+      });
+    });
+    return [...map.entries()]
+      .map(([name, ids]) => ({ name, ids }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  // Moves a strip to a bay at a given index (index is relative to the other strips in that bay).
+  // Returns { tasks, bay, notice } or { error }.
+  function moveTask(tasks, id, targetBay, index, today, nowIso) {
+    const src = tasks.find((t) => t.id === id);
+    if (!src) return { error: 'Strip not found.' };
+    const fromBay = displayBay(src, today);
+
+    if (targetBay === ALERT && fromBay !== ALERT) {
+      return { error: 'Traffic Alert is automatic. A strip enters it only when its follow-up or deadline is due.' };
+    }
+
+    const clone = tasks.map((x) => ({ ...x }));
+    const t = clone.find((x) => x.id === id);
+
+    if (targetBay !== ALERT && t.category !== targetBay) {
+      const was = t.category;
+      t.category = targetBay;
+      if (targetBay === 'CLEARED') t.completed = nowIso;
+      else if (t.completed) t.completed = null; // reopening a cleared strip
+      if (targetBay === 'HOLDING') t.movedToHolding = nowIso;
+      t.history = [...t.history, { at: nowIso, text: `Moved ${was} → ${targetBay}` }];
+    }
+
+    const actual = displayBay(t, today);
+    const others = clone
+      .filter((x) => x.id !== id && displayBay(x, today) === actual)
+      .sort((a, b) => a.order - b.order);
+    const at = actual === targetBay ? Math.max(0, Math.min(index, others.length)) : others.length;
+    others.splice(at, 0, t);
+    others.forEach((x, i) => { x.order = i + 1; });
+
+    const notice = actual !== targetBay && targetBay !== ALERT
+      ? 'This strip stays in TRAFFIC ALERT until its follow-up or deadline is resolved.'
+      : null;
+
+    return { tasks: clone, bay: actual, notice };
+  }
+
+  // Moves a strip up (-1) or down (+1) within its current bay.
+  function moveWithinBay(tasks, id, delta, today) {
+    const task = tasks.find((t) => t.id === id);
+    if (!task) return { error: 'Strip not found.' };
+    const list = bayTasks(tasks, displayBay(task, today), today);
+    const i = list.findIndex((t) => t.id === id);
+    const j = i + delta;
+    if (j < 0 || j >= list.length) return { error: 'Already at the edge of this bay.' };
+    const ids = list.map((t) => t.id);
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    const clone = tasks.map((x) => ({ ...x }));
+    ids.forEach((tid, k) => {
+      clone.find((x) => x.id === tid).order = k + 1;
+    });
+    return { tasks: clone };
+  }
+
+  // ---------- CSV import (Excel "Save as CSV") ----------
+  // RFC 4180-style parser: quoted fields, doubled quotes, commas or semicolons, CRLF or LF.
+  function parseCsv(text) {
+    let s = String(text || '');
+    if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1);
+    const delimiter = (s.split('\n')[0] || '').includes(';') && !(s.split('\n')[0] || '').includes(',') ? ';' : ',';
+    const rows = [];
+    let row = [], field = '', inQuotes = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (s[i + 1] === '"') { field += '"'; i++; } else inQuotes = false;
+        } else field += ch;
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === delimiter) {
+        row.push(field); field = '';
+      } else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && s[i + 1] === '\n') i++;
+        row.push(field); rows.push(row); row = []; field = '';
+      } else {
+        field += ch;
+      }
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows.filter((r) => r.some((c) => String(c).trim() !== ''));
+  }
+
+  const CSV_FIELDS = {
+    title: 'title', priority: 'priority', bay: 'bay', stakeholders: 'stakeholders', project: 'project',
+    owner: 'owner', deadline: 'deadline', 'follow-up': 'followUp', followup: 'followUp',
+    'follow up': 'followUp', 'next action': 'nextAction', nextaction: 'nextAction',
+    status: 'status', notes: 'notes',
+  };
+
+  // Turns parsed CSV rows into strips. Returns { tasks, skipped: [{row, reason}] }.
+  // Rows whose title starts with "Example:" are template examples and are skipped.
+  function csvToTasks(rows, { seq, order, nowIso, today }) {
+    if (!rows.length) return { tasks: [], skipped: [] };
+    const header = rows[0].map((h) => String(h).trim().toLowerCase());
+    const col = {};
+    header.forEach((h, i) => { if (CSV_FIELDS[h] && col[CSV_FIELDS[h]] === undefined) col[CSV_FIELDS[h]] = i; });
+    if (col.title === undefined) return { tasks: [], skipped: [{ row: 1, reason: 'No Title column found.' }] };
+
+    const get = (r, key) => (col[key] === undefined ? '' : String(r[col[key]] ?? '').trim());
+    const tasks = [];
+    const skipped = [];
+    let s = seq, o = order;
+
+    rows.slice(1).forEach((r, idx) => {
+      const rowNo = idx + 2;
+      const title = get(r, 'title');
+      if (!title) return skipped.push({ row: rowNo, reason: 'No title.' });
+      if (/^example:/i.test(title)) return skipped.push({ row: rowNo, reason: 'Template example, skipped.' });
+
+      const deadlineRaw = get(r, 'deadline');
+      const followRaw = get(r, 'followUp');
+      const deadline = deadlineRaw ? parseDate(deadlineRaw, today) : '';
+      const followUp = followRaw ? parseDate(followRaw, today) : '';
+      if (deadlineRaw && !deadline) return skipped.push({ row: rowNo, reason: `Deadline "${deadlineRaw}" is not a date. Use DD/MM/YYYY.` });
+      if (followRaw && !followUp) return skipped.push({ row: rowNo, reason: `Follow-up "${followRaw}" is not a date. Use DD/MM/YYYY.` });
+
+      const priorityRaw = get(r, 'priority');
+      const priority = priorityRaw ? (parsePriority(priorityRaw) || 'P3') : 'P3';
+      const bayRaw = get(r, 'bay').toUpperCase();
+      const category = bayRaw === 'HOLDING' || bayRaw === 'CLEARED' || bayRaw === 'IN PROGRESS' ? bayRaw : 'IN PROGRESS';
+
+      tasks.push(newTask({
+        title,
+        priority,
+        stakeholders: get(r, 'stakeholders'),
+        project: get(r, 'project'),
+        owner: get(r, 'owner'),
+        deadline,
+        followUp,
+        nextAction: get(r, 'nextAction'),
+        status: get(r, 'status'),
+        category,
+        notes: get(r, 'notes') ? [{ at: nowIso, text: get(r, 'notes') }] : [],
+      }, { seq: s, order: o, nowIso }));
+      s += 1;
+      o += 1;
+    });
+    return { tasks, skipped };
+  }
+
+  // ---------- quick add ----------
+  // One line, for example: "Call James re budget P2 due Friday fu tomorrow @James @Sarah #Budget"
+  // P1-P4 sets priority, "due <date>" the deadline, "fu <date>" or "follow up <date>" the follow-up,
+  // @Name adds a stakeholder (use _ for spaces), #Project sets the project, "!hold" puts it in Holding.
+  const DATE_PHRASE = '(today|tomorrow|in \\w+ (?:days?|weeks?)|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|' +
+    '\\d{1,2}[\\/.]\\d{1,2}(?:[\\/.]\\d{2,4})?|\\d{1,2}(?:st|nd|rd|th)? (?:of )?[a-z]{3,9}(?: \\d{4})?)';
+
+  function parseQuickAdd(raw, today = todayStr()) {
+    let s = ' ' + String(raw || '').trim() + ' ';
+    const out = { title: '', priority: 'P3', deadline: '', followUp: '', stakeholders: [], project: '', category: 'IN PROGRESS', errors: [] };
+
+    const take = (re, fn) => {
+      s = s.replace(re, (...m) => { fn(...m); return ' '; });
+    };
+
+    take(new RegExp('\\s(?:fu|follow[ -]?up)\\s+' + DATE_PHRASE + '(?=\\s)', 'i'), (_, d) => {
+      const v = parseDate(d, today);
+      if (v) out.followUp = v; else out.errors.push(`Follow-up "${d}" not understood.`);
+    });
+    take(new RegExp('\\s(?:due|by)\\s+' + DATE_PHRASE + '(?=\\s)', 'i'), (_, d) => {
+      const v = parseDate(d, today);
+      if (v) out.deadline = v; else out.errors.push(`Deadline "${d}" not understood.`);
+    });
+    take(/\s[pP]([1-4])(?=\s)/, (_, n) => { out.priority = 'P' + n; });
+    take(/\s!hold(?=\s)/i, () => { out.category = 'HOLDING'; });
+    s = s.replace(/\s@([^\s@#]+)/g, (_, n) => { out.stakeholders.push(n.replace(/_/g, ' ')); return ' '; });
+    take(/\s#([^\s@#]+)/, (_, p) => { out.project = p.replace(/_/g, ' '); });
+
+    out.title = s.replace(/\s+/g, ' ').trim();
+    return out;
+  }
+
+  // Cleared strips older than this many days are archived (hidden unless shown).
+  const ARCHIVE_DAYS = 30;
+  function isArchived(task, today) {
+    return task.category === 'CLEARED' && !!task.completed && dayDiff(today, localDate(task.completed)) > ARCHIVE_DAYS;
+  }
+
+  // Days since the last backup export, or null if never.
+  function daysSince(iso, today) {
+    return iso ? dayDiff(today, localDate(iso)) : null;
+  }
+
+  // ---------- holding pattern and tower summary ----------
+  // Days a strip has been in Holding. Circling starts after 2 days, stuck after 5.
+  function holdingDays(task, today) {
+    if (!task.movedToHolding) return 0;
+    return Math.max(0, dayDiff(today, localDate(task.movedToHolding)));
+  }
+
+  function holdingLevel(days) {
+    if (days >= 5) return 'stuck';
+    if (days >= 2) return 'watch';
+    return 'ok';
+  }
+
+  // Everything the tower screen needs, from the same rules as the board.
+  function towerSummary(tasks, today) {
+    const open = tasks.filter((t) => t.category !== 'CLEARED');
+    const alerts = open.filter((t) => displayBay(t, today) === ALERT);
+    const followUpsToday = open.filter((t) => t.followUp === today);
+    const holding = open
+      .filter((t) => displayBay(t, today) === 'HOLDING')
+      .sort((a, b) => holdingDays(b, today) - holdingDays(a, today));
+    const cleared = tasks.filter((t) => t.completed);
+    const clearedAge = (t) => dayDiff(today, localDate(t.completed));
+    return {
+      open: open.length,
+      alerts,
+      followUpsToday,
+      holding,
+      clearedToday: cleared.filter((t) => clearedAge(t) === 0).length,
+      clearedThisWeek: cleared.filter((t) => clearedAge(t) >= 0 && clearedAge(t) < 7).length,
+    };
+  }
+
+  // ---------- voice intake parsing (UK English, DD/MM/YYYY) ----------
+  const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const FULL_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+  const SMALL_NUMBERS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  const PRIORITY_NUMBERS = { one: 'P1', two: 'P2', three: 'P3', four: 'P4', 1: 'P1', 2: 'P2', 3: 'P3', 4: 'P4' };
+
+  function weekdayOf(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  }
+
+  function buildDate(y, m, d) {
+    if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null;
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function dateWithNextYear(y, mon, day, today) {
+    const d = buildDate(y, mon, day);
+    if (!d) return null;
+    return d < today ? buildDate(y + 1, mon, day) : d;
+  }
+
+  function monthNumber(word) {
+    if (word.length < 3) return null;
+    const i = FULL_MONTHS.findIndex((m) => m.startsWith(word));
+    return i >= 0 ? i + 1 : null;
+  }
+
+  // Understands: today, tomorrow, in three days, in a week, next Friday, Friday,
+  // 21/12/2026, 21/12, 21 December, 21st of December, December 21st.
+  function parseDate(raw, today = todayStr()) {
+    const s = String(raw || '').trim().toLowerCase().replace(/[.,]/g, '').replace(/\s+/g, ' ');
+    if (!s) return null;
+    if (s === 'today') return today;
+    if (s === 'tomorrow') return addDays(today, 1);
+
+    let m = s.match(/^in (\w+) (day|days|week|weeks)$/);
+    if (m) {
+      const n = /^\d+$/.test(m[1]) ? Number(m[1]) : SMALL_NUMBERS[m[1]];
+      if (!n) return null;
+      return addDays(today, n * (m[2].startsWith('week') ? 7 : 1));
+    }
+
+    m = s.match(/^(next )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/);
+    if (m) {
+      let diff = (WEEKDAYS.indexOf(m[2]) - weekdayOf(today) + 7) % 7;
+      if (diff === 0) diff = 7;
+      return addDays(today, diff);
+    }
+
+    const ty = Number(today.slice(0, 4));
+    m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{4}|\d{2}))?$/);
+    if (m) {
+      const day = Number(m[1]), mon = Number(m[2]);
+      if (m[3]) return buildDate(m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]), mon, day);
+      return dateWithNextYear(ty, mon, day, today);
+    }
+
+    m = s.match(/^(\d{1,2})(?:st|nd|rd|th)? (?:of )?([a-z]+)(?: (\d{4}))?$/);
+    if (m) {
+      const mon = monthNumber(m[2]);
+      if (!mon) return null;
+      return m[3] ? buildDate(Number(m[3]), mon, Number(m[1])) : dateWithNextYear(ty, mon, Number(m[1]), today);
+    }
+
+    m = s.match(/^([a-z]+) (\d{1,2})(?:st|nd|rd|th)?(?: (\d{4}))?$/);
+    if (m) {
+      const mon = monthNumber(m[1]);
+      if (!mon) return null;
+      return m[3] ? buildDate(Number(m[3]), mon, Number(m[2])) : dateWithNextYear(ty, mon, Number(m[2]), today);
+    }
+    return null;
+  }
+
+  // Understands: P2, priority two, two, critical, high, normal, low.
+  function parsePriority(raw) {
+    const s = String(raw || '').toLowerCase();
+    let m = s.match(/\bp\s?([1-4])\b/);
+    if (m) return 'P' + m[1];
+    m = s.match(/\b(one|two|three|four|[1-4])\b/);
+    if (m) return PRIORITY_NUMBERS[m[1]];
+    if (/\bcritical\b/.test(s)) return 'P1';
+    if (/\bhigh\b/.test(s)) return 'P2';
+    if (/\bnormal\b/.test(s)) return 'P3';
+    if (/\blow\b/.test(s)) return 'P4';
+    return null;
+  }
+
+  // Returns 'HOLDING' (waiting for a response) or 'IN PROGRESS' (working on it), else null.
+  function parseBay(raw) {
+    const s = String(raw || '').toLowerCase();
+    if (/\b(wait|waiting|awaiting|approval|response|decision|holding|blocked|reply|chasing)\b/.test(s)) return 'HOLDING';
+    if (/\b(working|progress|doing|started|on it)\b/.test(s)) return 'IN PROGRESS';
+    return null;
+  }
+
+  const FIELD_ALIASES = {
+    title: 'title', task: 'title',
+    stakeholders: 'stakeholders', stakeholder: 'stakeholders',
+    project: 'project',
+    priority: 'priority',
+    deadline: 'deadline', 'due date': 'deadline', date: 'deadline',
+    'follow up': 'followUp', 'follow-up': 'followUp', followup: 'followUp',
+    'follow up date': 'followUp', 'follow-up date': 'followUp',
+    status: 'bay', bay: 'bay', 'working or waiting': 'bay',
+    notes: 'notes', note: 'notes', 'next action': 'notes',
+  };
+
+  // Spoken commands during intake. Returns { type, field? } or null when the text is an answer.
+  function parseIntakeCommand(raw) {
+    const s = String(raw || '').toLowerCase().replace(/[.!?,]+$/, '').trim();
+    if (!s) return null;
+    if (/^(skip|skip (this|it|that|question))$/.test(s)) return { type: 'skip' };
+    if (/^(repeat|repeat (the )?(question|that)|say (that|it) again|pardon|what)$/.test(s)) return { type: 'repeat' };
+    if (/^(go back|back|previous)( question)?$/.test(s)) return { type: 'back' };
+    if (/^(cancel|cancel intake|stop|stop intake)$/.test(s)) return { type: 'cancel' };
+    if (/^(read back|read it back|read( back)? the strip|read (it|this) back|summary)$/.test(s)) return { type: 'readback' };
+    if (/^(save|save strip|save it|save this|save task)$/.test(s)) return { type: 'save' };
+    if (/^(yes|yes save|confirm|correct)$/.test(s)) return { type: 'yes' };
+    if (/^(no|no change)$/.test(s)) return { type: 'no' };
+    if (/^add (a |an )?note$/.test(s)) return { type: 'note' };
+    const m = s.match(/^(?:change|edit|update) (?:the |my )?(.+)$/);
+    if (m && FIELD_ALIASES[m[1]]) return { type: 'goto', field: FIELD_ALIASES[m[1]] };
+    return null;
+  }
+
+  // Speakable form of an ISO date, e.g. "Monday 21 December 2026".
+  function spokenDate(iso) {
+    return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+    }).replace(',', '');
+  }
+
+  return {
+    ALERT, BAYS, MANUAL_BAYS, PRIORITIES,
+    parseDate, parsePriority, parseBay, parseIntakeCommand, spokenDate, weekdayOf,
+    holdingDays, holdingLevel, towerSummary,
+    parseCsv, csvToTasks,
+    parseQuickAdd, isArchived, ARCHIVE_DAYS, daysSince,
+    todayStr, localDate, dayDiff, addDays, formatDate,
+    normaliseList, callsign, validateTask, repairTask,
+    newTask, duplicateTask,
+    evaluateAlerts, displayBay, bayTasks,
+    filterTasks, stakeholderIndex,
+    moveTask, moveWithinBay,
+  };
+});
+
+</script>
+  <script>
+(function () {
+  'use strict';
+
+  const L = window.TTLogic;
+  const KEY = 'tasktower.v1';
+  const UNDO_LIMIT = 30;
+  const ALERT = L.ALERT;
+  const BAY_SLUG = { 'TRAFFIC ALERT': 'alert', 'IN PROGRESS': 'progress', HOLDING: 'holding', CLEARED: 'cleared' };
+
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const nowIso = () => new Date().toISOString();
+  const timeOf = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const stamp = (iso) => `${L.formatDate(L.localDate(iso))} ${timeOf(iso)}`;
+
+  let state = loadState();
+  let undoStack = [];
+  let query = '';
+  let priorityFilter = '';
+  let lastDay = L.todayStr();
+  let editingId = null;
+  let followingId = null;
+  let suppressClick = false;
+  let drag = null;
+  let toastTimer = null;
+
+  // ---------- storage ----------
+  function loadState() {
+    const fallback = { tasks: [], seq: 1, view: 'expanded', collapsed: {}, settings: { sound: false, showArchived: false }, lastExport: null };
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { return fallback; }
+    if (!raw) return fallback;
+    try {
+      const s = JSON.parse(raw);
+      const tasks = (s.tasks || []).map(L.repairTask);
+      const maxId = tasks.reduce((m, t) => Math.max(m, parseInt(t.id.replace(/\D/g, ''), 10) || 0), 0);
+      return {
+        tasks,
+        seq: Math.max(s.seq || 1, maxId + 1),
+        view: s.view || 'expanded',
+        collapsed: s.collapsed || {},
+        settings: { sound: false, showArchived: false, ...(s.settings || {}) },
+        lastExport: s.lastExport || null,
+      };
+    } catch (e) {
+      // Never overwrite unreadable data: keep a copy first.
+      try { localStorage.setItem(KEY + '.unreadable-' + Date.now(), raw); } catch (_) { /* ignore */ }
+      setTimeout(() => toast('Saved data could not be read. A copy was kept on this device.', true), 300);
+      return fallback;
+    }
+  }
+
+  function persist(label) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        tasks: state.tasks, seq: state.seq, view: state.view, collapsed: state.collapsed,
+        settings: state.settings, lastExport: state.lastExport,
+      }));
+      setStatus(`${label ? label + ' · ' : ''}Saved ${timeOf(nowIso())}`, false);
+    } catch (e) {
+      setStatus('Save failed. Export a backup now.', true);
+    }
+  }
+
+  // Every data change goes through commit() so it can be undone.
+  function commit(patch, label, notice) {
+    undoStack.push(JSON.stringify({ tasks: state.tasks, seq: state.seq }));
+    if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+    Object.assign(state, patch);
+    persist(label);
+    render();
+    if (notice) toast(notice);
+    else if (label) toast(label);
+  }
+
+  function undo() {
+    const snap = undoStack.pop();
+    if (!snap) return toast('Nothing to undo.');
+    const s = JSON.parse(snap);
+    state.tasks = s.tasks;
+    state.seq = s.seq;
+    persist('Undone');
+    render();
+    toast('Undone.');
+  }
+
+  function setStatus(msg, isErr) {
+    const el = $('#save-status');
+    el.textContent = msg;
+    el.classList.toggle('err-text', !!isErr);
+  }
+
+  function toast(msg, isErr = false) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.toggle('err', isErr);
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
+  }
+
+  function nextOrder() {
+    return state.tasks.reduce((m, t) => Math.max(m, t.order), 0) + 1;
+  }
+
+  function canReorder() {
+    return !query && !priorityFilter;
+  }
+
+  // ---------- rendering ----------
+  function render() {
+    const today = L.todayStr();
+    lastDay = today;
+    $('#today').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+    $('#btn-view').textContent = state.view === 'compact' ? 'Expanded view' : 'Compact view';
+
+    const reorderable = canReorder();
+    const archivedCount = state.tasks.filter((t) => L.isArchived(t, today)).length;
+    const visible = state.settings.showArchived ? state.tasks : state.tasks.filter((t) => !L.isArchived(t, today));
+    const shown = L.filterTasks(visible, { query, priority: priorityFilter });
+    renderBackupChip(today);
+    checkNewAlerts(today);
+    const board = $('#board');
+    board.className = 'board' + (state.view === 'compact' ? ' compact' : '');
+    board.replaceChildren();
+
+    for (const bay of L.BAYS) {
+      const total = L.bayTasks(visible, bay, today).length;
+      const list = L.bayTasks(shown, bay, today);
+      const collapsed = !!state.collapsed[bay];
+
+      const section = document.createElement('section');
+      section.className = `bay bay-${BAY_SLUG[bay]}`;
+      section.innerHTML = `
+        <button class="bay-head" type="button" aria-expanded="${!collapsed}" data-toggle-bay="${esc(bay)}">
+          <span class="bay-name">${esc(bay)}</span>
+          ${bay === 'CLEARED' && archivedCount && !state.settings.showArchived ? `<span class="bay-arch">+${archivedCount} archived</span>` : ''}
+          <span class="bay-count">${total}</span>
+          <span class="chev" aria-hidden="true">${collapsed ? '▸' : '▾'}</span>
+        </button>`;
+
+      const body = document.createElement('div');
+      body.className = 'bay-body';
+      body.dataset.bay = bay;
+      body.hidden = collapsed;
+
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'bay-empty';
+        empty.textContent = bay === ALERT ? 'No traffic alerts.' : (total ? 'No matching strips.' : 'No strips.');
+        body.append(empty);
+      }
+      list.forEach((t, i) => body.append(buildStrip(t, today, reorderable, i, list.length)));
+
+      section.append(body);
+      board.append(section);
+    }
+    renderPeople();
+    if ($('#tower').open) renderTower();
+  }
+
+  function buildStrip(t, today, reorderable, i, n) {
+    const alerts = L.evaluateAlerts(t, today);
+    const cleared = t.category === 'CLEARED';
+    const holdDays = L.displayBay(t, today) === 'HOLDING' ? L.holdingDays(t, today) : null;
+    const holdChip = holdDays === null ? '' :
+      `<div class="hold hold-${L.holdingLevel(holdDays)}"><span class="hold-ind" aria-hidden="true">○</span>Holding pattern · ${holdDays} ${holdDays === 1 ? 'day' : 'days'}</div>`;
+    const art = document.createElement('article');
+    art.className = `strip p${t.priority.slice(1)}${cleared ? ' cleared' : ''}${alerts.length ? ' alert' : ''}`;
+    art.dataset.id = t.id;
+
+    const warnings = alerts.map((a) =>
+      `<div class="warn"><span class="warn-ind" aria-hidden="true">!</span>${a.code}${a.days ? ` · ${a.days} ${a.days === 1 ? 'day' : 'days'} overdue` : ''}</div>`
+    ).join('');
+
+    art.innerHTML = `
+      <div class="grip" tabindex="0" role="button" title="Drag to reorder" aria-label="Reorder ${esc(t.id)}. Use the up and down arrow keys.">⋮⋮</div>
+      <div class="strip-main" tabindex="0" role="button" aria-label="Edit ${esc(t.id)} ${esc(t.title)}">
+        <div class="row-top">
+          <span class="callsign">${esc(t.id)}</span>
+          <span class="prio" title="Assigned priority">${esc(t.priority)}</span>
+          ${alerts.length ? '<span class="alert-tag">TRAFFIC ALERT</span>' : ''}
+          <span class="title">${esc(t.title)}</span>
+        </div>
+        ${warnings}
+        ${holdChip}
+        <div class="cells">
+          <div class="cell wide"><span class="lbl">STAKEHOLDERS</span><span>${esc(t.stakeholders.join(', ')) || '—'}</span></div>
+          <div class="cell"><span class="lbl">PROJECT</span><span>${esc(t.project) || '—'}</span></div>
+          <div class="cell"><span class="lbl">DEADLINE</span><span>${L.formatDate(t.deadline)}</span></div>
+          <div class="cell"><span class="lbl">FOLLOW-UP</span><span>${L.formatDate(t.followUp)}</span></div>
+          <div class="cell owner"><span class="lbl">OWNER</span><span>${esc(t.owner) || '—'}</span></div>
+        </div>
+        <div class="next"><span class="lbl">NEXT ACTION</span><span>${esc(t.nextAction) || '—'}</span></div>
+        <div class="detail">
+          <div class="cells">
+            <div class="cell"><span class="lbl">STATUS</span><span>${esc(t.status) || '—'}</span></div>
+            <div class="cell"><span class="lbl">CREATED</span><span>${L.formatDate(L.localDate(t.created))}</span></div>
+            <div class="cell"><span class="lbl">MOVED TO HOLDING</span><span>${t.movedToHolding ? L.formatDate(L.localDate(t.movedToHolding)) : '—'}</span></div>
+            <div class="cell"><span class="lbl">COMPLETED</span><span>${t.completed ? L.formatDate(L.localDate(t.completed)) : '—'}</span></div>
+          </div>
+          ${t.notes.length ? `<div class="notes">${t.notes.slice(-3).map((x) => `<div>[${stamp(x.at)}] ${esc(x.text)}</div>`).join('')}</div>` : ''}
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" data-act="up" aria-label="Move up" ${!reorderable || i === 0 ? 'disabled' : ''}>▲</button>
+        <button type="button" data-act="down" aria-label="Move down" ${!reorderable || i === n - 1 ? 'disabled' : ''}>▼</button>
+        ${cleared ? '' : '<button type="button" data-act="snooze1" title="Follow up tomorrow">+1 day</button><button type="button" data-act="snoozeMon" title="Follow up next Monday">Mon</button>'}
+        <button type="button" data-act="followup">Follow-up</button>
+        <button type="button" data-act="deadline">Deadline</button>
+        <button type="button" data-act="edit">Edit</button>
+        <button type="button" data-act="complete">${cleared ? 'Reopen' : 'Complete'}</button>
+        <button type="button" data-act="dup">Duplicate</button>
+        <button type="button" data-act="delete" class="danger">Delete</button>
+      </div>`;
+    return art;
+  }
+
+  function renderPeople() {
+    const list = $('#people-list');
+    list.replaceChildren();
+    const people = L.stakeholderIndex(state.tasks);
+    if (!people.length) {
+      list.innerHTML = '<li class="muted">No stakeholders yet.</li>';
+      return;
+    }
+    for (const p of people) {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = `${p.name} (${p.ids.length})`;
+      b.addEventListener('click', () => {
+        query = p.name;
+        $('#search').value = p.name;
+        $('#people').open = false;
+        render();
+      });
+      li.append(b);
+      list.append(li);
+    }
+  }
+
+  // ---------- actions ----------
+  function act(name, id) {
+    const t = state.tasks.find((x) => x.id === id);
+    if (!t) return;
+    switch (name) {
+      case 'up': return moveWithin(id, -1);
+      case 'down': return moveWithin(id, 1);
+      case 'followup': return openFollow(id);
+      case 'snooze1': return snooze(id, L.addDays(L.todayStr(), 1));
+      case 'snoozeMon': return snooze(id, L.parseDate('monday', L.todayStr()));
+      case 'deadline': return openEditor(id, 'deadline');
+      case 'edit': return openEditor(id, 'title');
+      case 'complete': return moveTo(id, t.category === 'CLEARED' ? 'IN PROGRESS' : 'CLEARED');
+      case 'dup': return duplicate(t);
+      case 'delete': return remove(t);
+    }
+  }
+
+  function moveTo(id, bay, index = Infinity) {
+    const r = L.moveTask(state.tasks, id, bay, index, L.todayStr(), nowIso());
+    if (r.error) return toast(r.error, true);
+    const label = r.bay === 'CLEARED' ? `${id} cleared. Runway clear.` : `${id} → ${r.bay}`;
+    commit({ tasks: r.tasks }, label, r.notice);
+  }
+
+  function snooze(id, date) {
+    const t = state.tasks.find((x) => x.id === id);
+    if (!t || !date) return;
+    patchTask(id, { followUp: date }, `Follow-up snoozed to ${L.formatDate(date)}`, `${id} follow-up ${L.formatDate(date)}`);
+  }
+
+  // ---------- quick add ----------
+  function quickAdd(text) {
+    const r = L.parseQuickAdd(text, L.todayStr());
+    if (!r.title) { toast('Type a task title first.', true); return false; }
+    if (r.errors.length) { toast(r.errors[0], true); return false; }
+    const task = L.newTask(r, { seq: state.seq, order: nextOrder(), nowIso: nowIso() });
+    commit({ tasks: [...state.tasks, task], seq: state.seq + 1 }, `${task.id} saved`);
+    return true;
+  }
+
+  // ---------- backup reminder ----------
+  function renderBackupChip(today) {
+    const chip = $('#backup-chip');
+    const days = L.daysSince(state.lastExport, today);
+    const due = state.tasks.length > 0 && (days === null || days >= 7);
+    chip.hidden = !due;
+    chip.textContent = days === null ? 'No backup yet' : `Backup ${days} days old`;
+  }
+
+  // ---------- alert chime ----------
+  let knownAlerts = null;
+  function checkNewAlerts(today) {
+    const ids = new Set(state.tasks.filter((t) => L.displayBay(t, today) === ALERT).map((t) => t.id));
+    if (knownAlerts && state.settings.sound && [...ids].some((id) => !knownAlerts.has(id))) chime();
+    knownAlerts = ids;
+  }
+  function chime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = chime.ctx || (chime.ctx = new AC());
+      [880, 660].forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f;
+        const t0 = ctx.currentTime + i * 0.18;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.15, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+        o.connect(g).connect(ctx.destination);
+        o.start(t0); o.stop(t0 + 0.17);
+      });
+    } catch (e) { /* audio unavailable */ }
+  }
+
+  // ---------- clocks ----------
+  function tickClock() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    $('#clock-local').textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    $('#clock-utc').textContent = `${p(d.getUTCHours())}${p(d.getUTCMinutes())}Z`;
+  }
+
+  // ---------- help and settings ----------
+  function openHelp() {
+    $('#set-sound').checked = !!state.settings.sound;
+    $('#set-archived').checked = !!state.settings.showArchived;
+    $('#help').showModal();
+  }
+
+  // ---------- tower screen ----------
+  function renderTower() {
+    const today = L.todayStr();
+    const s = L.towerSummary(state.tasks, today);
+    const row = (t, extra) =>
+      `<li><span class="cs">${esc(t.id)}</span> ${esc(t.title)}${extra ? ` <span class="muted">· ${esc(extra)}</span>` : ''}</li>`;
+    const section = (heading, items, empty) =>
+      `<div class="tw-sec"><div class="tw-h">${esc(heading)} <span class="muted">${items.length}</span></div>` +
+      (items.length ? `<ul class="tw-list">${items.join('')}</ul>` : `<div class="muted">${esc(empty)}</div>`) +
+      '</div>';
+
+    $('#tower-body').innerHTML =
+      `<div class="tw-stats">` +
+        `<div><span class="lbl">OPEN</span><strong>${s.open}</strong></div>` +
+        `<div><span class="lbl">CLEARED TODAY</span><strong>${s.clearedToday}</strong></div>` +
+        `<div><span class="lbl">CLEARED THIS WEEK</span><strong>${s.clearedThisWeek}</strong></div>` +
+      `</div>` +
+      section('Traffic alert', s.alerts.map((t) =>
+        row(t, L.evaluateAlerts(t, today).map((a) => a.code.toLowerCase()).join(', '))),
+        'Nothing needs attention right now.') +
+      section("Today's follow-ups", s.followUpsToday.map((t) => row(t)), 'No follow-ups due today.') +
+      section('Holding pattern', s.holding.map((t) => {
+        const d = L.holdingDays(t, today);
+        return row(t, `${d} ${d === 1 ? 'day' : 'days'}`);
+      }), 'Nothing is waiting on anyone.');
+  }
+
+  function moveWithin(id, delta) {
+    if (!canReorder()) return toast('Clear search and filters to reorder strips.', true);
+    const r = L.moveWithinBay(state.tasks, id, delta, L.todayStr());
+    if (r.error) return toast(r.error, true);
+    commit({ tasks: r.tasks }, 'Reordered');
+  }
+
+  function patchTask(id, fields, historyText, label) {
+    const now = nowIso();
+    const tasks = state.tasks.map((t) =>
+      t.id === id ? { ...t, ...fields, history: [...t.history, { at: now, text: historyText }] } : t
+    );
+    commit({ tasks }, label);
+  }
+
+  function openFollow(id) {
+    followingId = id;
+    $('#follow-date').value = L.todayStr();
+    $('#follow-dialog').showModal();
+  }
+
+  function setFollowUp(date) {
+    if (!date) { toast('Choose a date first.', true); return false; }
+    const t = state.tasks.find((x) => x.id === followingId);
+    if (!t) return false;
+    patchTask(followingId, { followUp: date }, `Follow-up set to ${L.formatDate(date)}`, `${t.id} follow-up set`);
+    return true;
+  }
+
+  function duplicate(t) {
+    const dup = L.duplicateTask(t, { seq: state.seq, order: nextOrder(), nowIso: nowIso() });
+    commit({ tasks: [...state.tasks, dup], seq: state.seq + 1 }, `Duplicated as ${dup.id}`);
+  }
+
+  function remove(t) {
+    if (!confirm(`Delete ${t.id} "${t.title}"? You can undo this straight away.`)) return false;
+    commit({ tasks: state.tasks.filter((x) => x.id !== t.id) }, `${t.id} deleted`);
+    return true;
+  }
+
+  // ---------- editor ----------
+  function noteHtml(n) {
+    return `<div class="note">[${esc(stamp(n.at))}] ${esc(n.text)}</div>`;
+  }
+
+  function openEditor(id, focus = 'title') {
+    editingId = id || null;
+    const t = id ? state.tasks.find((x) => x.id === id) : null;
+    const f = $('#editor-form');
+    f.reset();
+    $('#editor-title').textContent = t ? `${t.id} · Edit strip` : 'New strip';
+    const set = (n, v) => { f.elements[n].value = v ?? ''; };
+    set('title', t?.title);
+    set('priority', t?.priority || 'P3');
+    set('category', t?.category || 'IN PROGRESS');
+    set('stakeholders', t ? t.stakeholders.join(', ') : '');
+    set('project', t?.project);
+    set('deadline', t?.deadline);
+    set('followUp', t?.followUp);
+    set('owner', t?.owner);
+    set('nextAction', t?.nextAction);
+    set('status', t?.status);
+    $('#editor-notes').innerHTML = t && t.notes.length
+      ? t.notes.map(noteHtml).join('')
+      : '<div class="muted">No notes yet.</div>';
+    $('#editor-history').innerHTML = t
+      ? t.history.slice(-15).reverse().map((h) => `<div>${esc(stamp(h.at))} — ${esc(h.text)}</div>`).join('')
+      : '';
+    $('#btn-delete').hidden = !t;
+    $('#editor').showModal();
+    f.elements[focus].focus();
+  }
+
+  function saveEditor(e) {
+    e.preventDefault();
+    const f = e.target;
+    const v = Object.fromEntries(new FormData(f));
+    const err = L.validateTask({ title: v.title });
+    if (err) { toast(err, true); f.elements.title.focus(); return; }
+
+    const now = nowIso();
+    const today = L.todayStr();
+    const fields = {
+      title: v.title.trim(),
+      priority: v.priority,
+      stakeholders: L.normaliseList(v.stakeholders),
+      project: v.project.trim(),
+      deadline: v.deadline,
+      followUp: v.followUp,
+      owner: v.owner.trim(),
+      nextAction: v.nextAction.trim(),
+      status: v.status.trim(),
+    };
+    const newNotes = v.newNote && v.newNote.trim() ? [{ at: now, text: v.newNote.trim() }] : [];
+
+    if (!editingId) {
+      const task = L.newTask({ ...fields, category: v.category, notes: newNotes },
+        { seq: state.seq, order: nextOrder(), nowIso: now });
+      $('#editor').close();
+      commit({ tasks: [...state.tasks, task], seq: state.seq + 1 }, `${task.id} saved`);
+      return;
+    }
+
+    const old = state.tasks.find((x) => x.id === editingId);
+    const changed = Object.keys(fields).filter((k) => JSON.stringify(old[k]) !== JSON.stringify(fields[k]));
+    const history = [...old.history, { at: now, text: changed.length ? `Edited: ${changed.join(', ')}` : 'Reviewed' }];
+    let tasks = state.tasks.map((x) =>
+      x.id === editingId ? { ...x, ...fields, notes: [...x.notes, ...newNotes], history } : x
+    );
+    let notice = null;
+    if (v.category !== old.category) {
+      const r = L.moveTask(tasks, editingId, v.category, Infinity, today, now);
+      if (r.error) return toast(r.error, true);
+      tasks = r.tasks;
+      notice = r.notice;
+    }
+    $('#editor').close();
+    commit({ tasks }, `${editingId} saved`, notice);
+  }
+
+  // ---------- voice intake ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const STEPS = [
+    { key: 'title', q: 'What is your new task?' },
+    { key: 'stakeholders', q: 'Who are the stakeholders?' },
+    { key: 'project', q: 'Which project is this for?' },
+    { key: 'priority', q: 'What is its priority?' },
+    { key: 'deadline', q: 'When is the deadline?' },
+    { key: 'followUp', q: 'When should you follow up?' },
+    { key: 'bay', q: 'Are you currently working on it or waiting for a response?' },
+    { key: 'notes', q: 'Are there any additional notes or next actions?' },
+  ];
+  const STEP_INDEX = { title: 0, stakeholders: 1, project: 2, priority: 3, deadline: 4, followUp: 5, bay: 6, notes: 7 };
+  const PRIORITY_SPOKEN = { P1: 'P1, critical', P2: 'P2, high', P3: 'P3, normal', P4: 'P4, low' };
+  let intake = null; // live conversation state while the Voice Intake dialog is open
+
+  function speak(text) {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-GB';
+      speechSynthesis.speak(u);
+    } catch (e) { /* speech output unavailable */ }
+  }
+
+  function setIntakeText(id, text) { $(id).textContent = text; }
+
+  function summaryText() {
+    const a = intake.a;
+    return [
+      `Task: ${a.title}.`,
+      `Stakeholders: ${a.stakeholders.length ? a.stakeholders.join(' and ') : 'none'}.`,
+      `Project: ${a.project || 'none'}.`,
+      `Priority: ${PRIORITY_SPOKEN[a.priority]}.`,
+      `Deadline: ${a.deadline ? L.spokenDate(a.deadline) : 'none'}.`,
+      `Follow up: ${a.followUp ? L.spokenDate(a.followUp) : 'none'}.`,
+      `Status: ${a.bay === 'HOLDING' ? 'waiting for a response' : 'in progress'}.`,
+      `Next action: ${a.nextAction || 'none'}.`,
+    ].join(' ');
+  }
+
+  function questionFor() {
+    if (intake.confirming) return 'Say save to confirm, change followed by a field name to correct something, or cancel.';
+    return STEPS[intake.i].q;
+  }
+
+  function confirmPrompt() {
+    return summaryText() + ' Say save to confirm, change followed by a field name to correct something, or cancel.';
+  }
+
+  function advance() {
+    intake.i++;
+    if (intake.i >= STEPS.length) {
+      intake.confirming = true;
+      return confirmPrompt();
+    }
+    return STEPS[intake.i].q;
+  }
+
+  function retry(message) {
+    return message + ' ' + questionFor();
+  }
+
+  // Applies one spoken or typed answer and returns the next thing to say.
+  function handle(raw) {
+    const s = intake;
+    const text = raw.trim();
+
+    if (s.awaitingNote) {
+      s.awaitingNote = false;
+      if (text) s.extra.push({ at: nowIso(), text });
+      return 'Note added. ' + questionFor();
+    }
+
+    const cmd = L.parseIntakeCommand(text);
+    if (cmd) {
+      switch (cmd.type) {
+        case 'cancel': closeIntake(); toast('Voice intake cancelled'); return '';
+        case 'repeat': return questionFor();
+        case 'readback': speak(summaryText()); return questionFor();
+        case 'back': s.confirming = false; s.i = Math.max(0, s.i - 1); return questionFor();
+        case 'skip':
+          if (s.confirming) return questionFor();
+          if (s.i === 0) return retry('The task title is required.');
+          return advance();
+        case 'goto': s.confirming = false; s.i = STEP_INDEX[cmd.field]; return questionFor();
+        case 'note': s.awaitingNote = true; return 'What should the note say?';
+        case 'save':
+          if (s.confirming) { saveIntake(); return ''; }
+          s.confirming = true; return confirmPrompt();
+        case 'yes':
+          if (s.confirming) { saveIntake(); return ''; }
+          break; // not a command here, so treat it as an answer
+        case 'no':
+          if (s.confirming) return 'What should I change? Say change, followed by the field name.';
+          break;
+      }
+    }
+
+    if (s.confirming) return 'Say save to confirm, change followed by a field name, or cancel.';
+
+    const a = s.a;
+    const isNone = /^(none|nothing|nope|no|not sure|nobody|no one)$/i.test(text);
+    switch (STEPS[s.i].key) {
+      case 'title':
+        if (isNone || !text) return retry('The task title is required.');
+        a.title = text; break;
+      case 'stakeholders':
+        a.stakeholders = isNone ? [] : L.normaliseList(text); break;
+      case 'project':
+        a.project = isNone ? '' : text; break;
+      case 'priority': {
+        const p = L.parsePriority(text);
+        if (!p) return retry('Please say a priority from one to four, or critical, high, normal or low.');
+        a.priority = p; break;
+      }
+      case 'deadline':
+      case 'followUp': {
+        const key = STEPS[s.i].key;
+        if (isNone) { a[key] = ''; break; }
+        const d = L.parseDate(text);
+        if (!d) return retry("I didn't understand that date. Try 21 December, next Friday, tomorrow or in three days.");
+        a[key] = d; break;
+      }
+      case 'bay': {
+        const b = L.parseBay(text);
+        if (!b) return retry('Please say whether you are working on it, or waiting for a response.');
+        a.bay = b; break;
+      }
+      case 'notes':
+        a.nextAction = isNone ? '' : text; break;
+    }
+    return advance();
+  }
+
+  function saveIntake() {
+    const a = intake.a;
+    const now = nowIso();
+    const t = L.newTask({
+      title: a.title, stakeholders: a.stakeholders, project: a.project, priority: a.priority,
+      deadline: a.deadline, followUp: a.followUp, category: a.bay, nextAction: a.nextAction,
+      notes: intake.extra,
+    }, { seq: state.seq, order: nextOrder(), nowIso: now });
+    closeIntake();
+    commit({ tasks: [...state.tasks, t], seq: state.seq + 1 }, `${t.id} saved by voice`);
+    speak(`Saved as ${t.id}`);
+  }
+
+  function closeIntake() {
+    intake = null;
+    const dlg = $('#intake');
+    if (dlg.open) dlg.close();
+  }
+
+  // Shows the question, then waits for a spoken or typed answer. Resolves to text, or null if cancelled.
+  function getAnswer(prompt) {
+    return new Promise((resolve) => {
+      intake.resolve = resolve;
+      setIntakeText('#intake-prompt', prompt);
+      setIntakeText('#intake-heard', intake.confirming ? summaryText() : '');
+      if (intake.voice) {
+        setIntakeText('#intake-hint', 'Tap "Tap to speak" and answer, or type below.');
+        speak(prompt);
+        $('#intake-mic').focus();
+      } else {
+        setIntakeText('#intake-hint', 'Type your answer below.');
+        $('#intake-input').focus();
+      }
+    });
+  }
+
+  function finish(text) {
+    if (!intake || !intake.resolve) return;
+    const r = intake.resolve;
+    intake.resolve = null;
+    r(text);
+  }
+
+  function startListening() {
+    if (!SR || !intake) return;
+    let answered = false;
+    const rec = new SR();
+    rec.lang = 'en-GB';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.continuous = false;
+    setIntakeText('#intake-hint', 'Listening. Speak your answer.');
+    rec.onresult = (e) => {
+      answered = true;
+      const said = e.results[0][0].transcript;
+      setIntakeText('#intake-heard', `Heard: “${said}”`);
+      finish(said);
+    };
+    rec.onerror = (e) => {
+      answered = true;
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        intake.voice = false;
+        setIntakeText('#intake-hint', 'Microphone is blocked. Type your answers instead.');
+        $('#intake-input').focus();
+      } else {
+        setIntakeText('#intake-hint', `Didn't catch that (${e.error}). Tap to speak again, or type it.`);
+      }
+    };
+    rec.onend = () => {
+      if (!answered) setIntakeText('#intake-hint', 'No speech heard. Tap to speak again, or type it.');
+    };
+    try {
+      rec.start();
+    } catch (e) {
+      setIntakeText('#intake-hint', 'Could not start listening. Type your answer.');
+    }
+  }
+
+  async function runIntake() {
+    if (intake) return;
+    intake = {
+      i: 0,
+      a: { title: '', stakeholders: [], project: '', priority: 'P3', deadline: '', followUp: '', bay: 'IN PROGRESS', nextAction: '' },
+      extra: [],
+      confirming: false,
+      awaitingNote: false,
+      voice: !!SR,
+      resolve: null,
+    };
+    if (!SR) setIntakeText('#intake-hint', 'Voice is not available in this browser. Type your answers instead.');
+    $('#intake').showModal();
+    let prompt = STEPS[0].q;
+    while (intake) {
+      const text = await getAnswer(prompt);
+      if (!intake) break;
+      if (text === null) { closeIntake(); break; }
+      prompt = handle(text);
+      if (!intake) break;
+    }
+  }
+
+  function bindIntake() {
+    $('#btn-voice').disabled = false;
+    $('#btn-voice').title = 'Speak to create a strip';
+    $('#btn-voice').textContent = 'Voice Intake';
+    $('#btn-voice').addEventListener('click', runIntake);
+    $('#intake-mic').addEventListener('click', startListening);
+    $('#intake-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = $('#intake-input');
+      const v = input.value.trim();
+      if (!v) return;
+      input.value = '';
+      finish(v);
+    });
+    $('#intake-cancel').addEventListener('click', () => finish(null));
+    $('#intake').addEventListener('close', () => { if (intake) finish(null); });
+  }
+
+  // ---------- drag and drop (mouse, touch, Apple Pencil) ----------
+  function startDrag(e, grip) {
+    const article = grip.closest('.strip');
+    if (!canReorder()) return toast('Clear search and filters to reorder strips.', true);
+    e.preventDefault();
+    drag = {
+      id: article.dataset.id, article, grip, pointerId: e.pointerId,
+      startX: e.clientX, startY: e.clientY,
+      active: false, ghost: null, line: null, bayEl: null, index: 0,
+    };
+    grip.setPointerCapture(e.pointerId);
+    grip.addEventListener('pointermove', onDragMove);
+    grip.addEventListener('pointerup', onDragEnd);
+    grip.addEventListener('pointercancel', cancelDrag);
+  }
+
+  function onDragMove(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    if (!drag.active) {
+      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
+      drag.active = true;
+      const r = drag.article.getBoundingClientRect();
+      const ghost = drag.article.cloneNode(true);
+      ghost.classList.remove('dragging');
+      ghost.classList.add('ghost');
+      ghost.style.width = r.width + 'px';
+      ghost.style.left = r.left + 'px';
+      ghost.style.top = r.top + 'px';
+      document.body.append(ghost);
+      drag.ghost = ghost;
+      drag.line = document.createElement('div');
+      drag.line.className = 'drop-line';
+      drag.article.classList.add('dragging');
+    }
+    drag.ghost.style.transform = `translate(${e.clientX - drag.startX}px, ${e.clientY - drag.startY}px)`;
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    setTarget(under ? under.closest('.bay-body') : null, e.clientY);
+  }
+
+  function setTarget(body, y) {
+    document.querySelectorAll('.drop-target, .drop-reject').forEach((el) => el.classList.remove('drop-target', 'drop-reject'));
+    drag.line.remove();
+    drag.bayEl = body;
+    if (!body) return;
+    const strips = [...body.querySelectorAll('.strip')].filter((s) => s !== drag.article);
+    let idx = strips.length;
+    for (let i = 0; i < strips.length; i++) {
+      const r = strips[i].getBoundingClientRect();
+      if (y < r.top + r.height / 2) { idx = i; break; }
+    }
+    drag.index = idx;
+    const reject = body.dataset.bay === ALERT && !drag.article.classList.contains('alert');
+    body.classList.add(reject ? 'drop-reject' : 'drop-target');
+    if (!reject) body.insertBefore(drag.line, strips[idx] || null);
+  }
+
+  function onDragEnd(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const d = drag;
+    cleanupDrag();
+    if (!d.active) return;
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 0);
+    if (d.bayEl) moveTo(d.id, d.bayEl.dataset.bay, d.index);
+  }
+
+  function cancelDrag(e) {
+    if (drag && e.pointerId === drag.pointerId) cleanupDrag();
+  }
+
+  function cleanupDrag() {
+    if (!drag) return;
+    const d = drag;
+    d.grip.removeEventListener('pointermove', onDragMove);
+    d.grip.removeEventListener('pointerup', onDragEnd);
+    d.grip.removeEventListener('pointercancel', cancelDrag);
+    try { d.grip.releasePointerCapture(d.pointerId); } catch (_) { /* already released */ }
+    d.article.classList.remove('dragging');
+    if (d.ghost) d.ghost.remove();
+    if (d.line) d.line.remove();
+    document.querySelectorAll('.drop-target, .drop-reject').forEach((el) => el.classList.remove('drop-target', 'drop-reject'));
+    drag = null;
+  }
+
+  // ---------- import / export ----------
+  function exportBackup() {
+    const data = { app: 'TaskTower', version: 1, exportedAt: nowIso(), seq: state.seq, tasks: state.tasks };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `tasktower-${L.todayStr()}.json`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    state.lastExport = nowIso();
+    persist('Backup exported');
+    render();
+  }
+
+  // Excel CSV: adds the strips to the board. Unlike a backup file, it never replaces what's there.
+  async function importCsv(file) {
+    try {
+      const rows = L.parseCsv(await file.text());
+      const { tasks, skipped } = L.csvToTasks(rows, {
+        seq: state.seq, order: nextOrder(), nowIso: nowIso(), today: L.todayStr(),
+      });
+      if (!tasks.length) {
+        const why = skipped.length ? skipped[0].reason : 'No strips found in this file.';
+        return toast(why, true);
+      }
+      const problems = skipped.slice(0, 3).map((s) => `Row ${s.row}: ${s.reason}`).join('\n');
+      const more = skipped.length > 3 ? `\n...and ${skipped.length - 3} more.` : '';
+      const skipNote = skipped.length ? `\n\nSkipped:\n${problems}${more}` : '';
+      if (!confirm(`Add ${tasks.length} strip${tasks.length === 1 ? '' : 's'} from this file to your board?${skipNote}`)) return;
+      commit({ tasks: [...state.tasks, ...tasks], seq: state.seq + tasks.length },
+        `Imported ${tasks.length} from CSV`);
+    } catch (err) {
+      toast('Import failed: ' + err.message, true);
+    }
+  }
+
+  async function importBackup(file) {
+    if (/\.csv$/i.test(file.name) || file.type === 'text/csv') return importCsv(file);
+    try {
+      const data = JSON.parse(await file.text());
+      const list = Array.isArray(data) ? data : data.tasks;
+      if (!Array.isArray(list)) throw new Error('No strips found in this file.');
+      const seen = new Set();
+      const tasks = [];
+      for (const raw of list) {
+        if (!raw || typeof raw.id !== 'string' || !raw.title) continue;
+        if (seen.has(raw.id)) continue; // protect against duplicates
+        seen.add(raw.id);
+        tasks.push(L.repairTask(raw));
+      }
+      if (!tasks.length) throw new Error('No valid strips found.');
+      if (!confirm(`Replace the ${state.tasks.length} strips on this device with ${tasks.length} strips from the file? Undo straight after if this was a mistake.`)) return;
+      const maxId = tasks.reduce((m, t) => Math.max(m, parseInt(t.id.replace(/\D/g, ''), 10) || 0), 0);
+      const seq = Math.max(state.seq, typeof data.seq === 'number' ? data.seq : 1, maxId + 1);
+      commit({ tasks, seq }, `Imported ${tasks.length} strips`);
+    } catch (err) {
+      toast('Import failed: ' + err.message, true);
+    }
+  }
+
+  // ---------- events ----------
+  function bindEvents() {
+    bindIntake();
+    const board = $('#board');
+
+    board.addEventListener('pointerdown', (e) => {
+      const grip = e.target.closest('.grip');
+      if (grip && e.button === 0) startDrag(e, grip);
+    });
+
+    board.addEventListener('click', (e) => {
+      const toggle = e.target.closest('[data-toggle-bay]');
+      if (toggle) {
+        const bay = toggle.dataset.toggleBay;
+        state.collapsed[bay] = !state.collapsed[bay];
+        persist();
+        render();
+        return;
+      }
+      const btn = e.target.closest('[data-act]');
+      if (btn) { act(btn.dataset.act, btn.closest('.strip').dataset.id); return; }
+      const main = e.target.closest('.strip-main');
+      if (main && !suppressClick) openEditor(main.closest('.strip').dataset.id);
+    });
+
+    board.addEventListener('keydown', (e) => {
+      const grip = e.target.closest('.grip');
+      if (grip && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault();
+        moveWithin(grip.closest('.strip').dataset.id, e.key === 'ArrowUp' ? -1 : 1);
+        return;
+      }
+      const main = e.target.closest('.strip-main');
+      if (main && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        openEditor(main.closest('.strip').dataset.id);
+      }
+    });
+
+    $('#btn-new').addEventListener('click', () => openEditor(null));
+    $('#btn-undo').addEventListener('click', undo);
+    $('#btn-view').addEventListener('click', () => {
+      state.view = state.view === 'compact' ? 'expanded' : 'compact';
+      persist();
+      render();
+    });
+    $('#btn-export').addEventListener('click', exportBackup);
+    $('#btn-tower').addEventListener('click', () => { renderTower(); $('#tower').showModal(); });
+    $('#tower-close').addEventListener('click', () => $('#tower').close());
+    $('#btn-help').addEventListener('click', openHelp);
+    $('#help-close').addEventListener('click', () => $('#help').close());
+    $('#set-sound').addEventListener('change', (e) => {
+      state.settings.sound = e.target.checked;
+      persist();
+      if (e.target.checked) chime();
+    });
+    $('#set-archived').addEventListener('change', (e) => {
+      state.settings.showArchived = e.target.checked;
+      persist();
+      render();
+    });
+    $('#backup-chip').addEventListener('click', exportBackup);
+    $('#quick-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = $('#quick');
+      if (quickAdd(input.value)) input.value = '';
+    });
+    $('#file-import').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (file) importBackup(file);
+    });
+    $('#search').addEventListener('input', (e) => { query = e.target.value; render(); });
+    $('#prio-filter').addEventListener('change', (e) => { priorityFilter = e.target.value; render(); });
+
+    document.addEventListener('keydown', (e) => {
+      const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') || document.querySelector('dialog[open]');
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) {
+        e.preventDefault();
+        undo();
+        return;
+      }
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      const keys = {
+        n: () => openEditor(null),
+        q: () => $('#quick').focus(),
+        '/': () => $('#search').focus(),
+        v: () => runIntake(),
+        t: () => { renderTower(); $('#tower').showModal(); },
+        c: () => $('#btn-view').click(),
+        '?': openHelp,
+      };
+      const fn = keys[e.key.toLowerCase()] || keys[e.key];
+      if (fn) { e.preventDefault(); fn(); }
+    });
+
+    $('#editor-form').addEventListener('submit', saveEditor);
+    $('#btn-cancel').addEventListener('click', () => $('#editor').close());
+    $('#btn-delete').addEventListener('click', () => {
+      const t = state.tasks.find((x) => x.id === editingId);
+      if (t && remove(t)) $('#editor').close();
+    });
+
+    $('#follow-dialog').addEventListener('click', (e) => {
+      const dlg = $('#follow-dialog');
+      const quick = e.target.closest('[data-offset]');
+      if (quick) {
+        if (setFollowUp(L.addDays(L.todayStr(), Number(quick.dataset.offset)))) dlg.close();
+      } else if (e.target.id === 'follow-set') {
+        if (setFollowUp($('#follow-date').value)) dlg.close();
+      } else if (e.target.id === 'follow-cancel') {
+        dlg.close();
+      }
+    });
+  }
+
+  function init() {
+    bindEvents();
+    render();
+    tickClock();
+    setInterval(tickClock, 1000);
+    // Re-evaluate alerts when the local date changes (overnight, or app left open).
+    setInterval(() => {
+      if (!drag && L.todayStr() !== lastDay) render();
+    }, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !drag) render();
+    });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => { /* offline support unavailable */ });
+    }
+  }
+
+  init();
+})();
+
+</script>
+</body>
+</html>
